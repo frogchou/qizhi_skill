@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "name": "运维值班台",
+  "role": "operations",
+  "sdkVersion": "0.1.0",
+  "contract": "v1",
+  "requiredCapabilities": [],
+  "modules": [
+    {
+      "id": "queue",
+      "source": "factory/tasks",
+      "fallback": "显示最后同步时间，失联时禁用写入"
+    },
+    {
+      "id": "progress",
+      "source": "tasks/:id/events/stream",
+      "fallback": "轮询工单详情"
+    },
+    {
+      "id": "knowledge",
+      "source": "knowledge/knowledge_search",
+      "fallback": "保留工单查询"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+node_modules/
+.build/
+dist/
+release/
+*.log
+.env*
+workbench.local.json
+target/
+test-results/
+playwright-report/
+__pycache__/
+*.pyc
