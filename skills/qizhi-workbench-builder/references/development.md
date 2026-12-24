@@ -5,7 +5,8 @@
 | 修改目标 | 入口 |
 | --- | --- |
 | 名称、角色、依赖 | workbench.manifest.json 与 WORKBENCH.md。layout 可设为 list 或 board，独立于岗位。生成项目只包含一个 src/scenario.json，按需修改标题和合成内容。调整 Tauri 窗口标题和打包名称时保持现有应用标识稳定 |
-| 主页与样式 | src/main.tsx、src/style.css。按角色重构 Workspace，复用 DetailPane、Reply、Delivery 等组件。已有项目先检查自定义修改 |
+| 主页与样式 | src/main.tsx、src/style.css。按岗位调整 Workspace，保留工单打开入口和自检。已有项目先检查自定义修改 |
+| 工单详情 | 复用 src/OrderDetail.tsx，按[详情规范](order-detail.md)合入交付、Markdown、样式与共享组件。默认保留四个页签 |
 | SDK、权限和模拟 | src/sdk.ts 中的 Workbench 和 Transport，src/demo.ts 只用合成数据。新增能力要同步 typed 方法、模拟响应、Rust route 和用例 |
 | 桌面桥接 | src-tauri/src/main.rs 支持 HTTP 和 HTTPS 的公网、内网和回环根地址。只接受指定操作，禁重定向。令牌仅存会话内存。浏览器预览只跑演示。附件上限 8 MiB，下载上限 64 MiB，保存时使用新文件名 |
 | 验收 | tests/sdk.test.ts、e2e/flow.pw.ts、Rust tests，岗位路径改变时按真实预期更新测试 |

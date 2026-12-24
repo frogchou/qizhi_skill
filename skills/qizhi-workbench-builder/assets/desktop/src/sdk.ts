@@ -1,4 +1,16 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+
+export async function saveText(name: string, body: string) {
+  if (isTauri()) return invoke<boolean>("save_text", { name, body });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([body], { type: "text/plain;charset=utf-8" }),
+  );
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  return true;
+}
 export type Task = {
   id: string;
   goal: string;
@@ -34,21 +46,57 @@ export type Artifact = {
   fileName: string;
   sizeBytes: number;
   sha256: string;
+  mediaType?: string;
+  taskNodeId?: string;
+  originalPath?: string;
+  revision?: number;
+};
+type Planner = { mode?: string; summary?: string; intent?: string };
+type NodeOutput = {
+  answer?: string;
+  text?: string;
+  findings?: { title?: string; message?: string }[];
+};
+type PlanNode = {
+  id: string;
+  plan_id: string;
+  node_key: string;
+  state: string;
+  display_title?: string;
+  capability?: string;
+  depends_on?: string[];
+  parent_node_id?: string | null;
+  output?: { output?: NodeOutput } | null;
 };
 export type Detail = {
   task: {
     id: string;
     goal: string;
     state: string;
+    current_plan_version?: number;
     revision_number?: number;
     execution_mode?: string;
     source_system?: string;
   };
+  revisions?: { revisionNumber: number; planVersion: number | null }[];
+  plans?: {
+    id: string;
+    version: number;
+    plan: {
+      planner?: Planner;
+      nodes?: { id: string; type: string; dependsOn?: string[] }[];
+    };
+  }[];
+  planSummary?: Planner | null;
+  nodes?: PlanNode[];
   activities: Activity[];
   interactions?: Question[];
   delivery?: {
-    answers: { title: string; body: string }[];
+    revisionNumber?: number;
+    answers: { title: string; body: string; format?: "text" | "markdown" }[];
     artifactIds: string[];
+    supportingArtifactIds?: string[];
+    previousArtifactIds?: string[];
   };
   artifacts: Artifact[];
   currentReviewId?: string | null;
@@ -57,8 +105,15 @@ export type Detail = {
     id: string;
     round: number;
     revision_number?: number;
-    decision?: string;
-    assessment?: { warning?: string };
+    decision?: string | null;
+    criteria?: { id: string; requirement: string }[];
+    assessment?: {
+      warning?: string;
+      error?: string;
+      reportedGaps?: string[];
+      items?: { id: string; status: string; reason: string }[];
+      deliveries?: { node: string; answer: string }[];
+    };
   }[];
 };
 export type Capability = {
@@ -96,6 +151,7 @@ export type Args = {
 export type Transport = {
   call: (op: string, args: Args) => Promise<unknown>;
   upload: (file: File, id?: string) => Promise<string>;
+  preview: (id: string, file: Artifact) => Promise<ArrayBuffer>;
   download: (id: string, file: Artifact) => Promise<boolean>;
   watch?: (id: string, after: string) => Promise<string>;
 };
@@ -110,6 +166,7 @@ export const native = (session: string): Transport => ({
       data: Array.from(new Uint8Array(await file.arrayBuffer())),
     });
   },
+  preview: (id, file) => invoke("preview", { session, id, file }),
   download: (id, file) => invoke("download", { session, id, file }),
   watch: (id, after) => invoke("watch", { session, id, after }),
 });
@@ -132,10 +189,10 @@ export function phase(task: Task) {
 export function reviewRound(d: Detail) {
   return [...(d.acceptanceRounds ?? [])]
     .sort((a, b) => b.round - a.round)
-    .find((r) =>
-      d.currentReviewId === undefined
-        ? (r.revision_number ?? 0) === (d.task.revision_number ?? 0)
-        : r.id === d.currentReviewId,
+    .find(
+      (r) =>
+        (r.revision_number ?? 0) === (d.task.revision_number ?? 0) &&
+        (d.currentReviewId === undefined || r.id === d.currentReviewId),
     );
 }
 export function answer(field: Field, value: string): unknown {
@@ -284,6 +341,8 @@ export class Workbench {
     if (
       d.task.state !== "awaiting_review" ||
       d.task.execution_mode === "fully_autonomous" ||
+      (d.delivery &&
+        (d.delivery.revisionNumber ?? 0) !== (d.task.revision_number ?? 0)) ||
       !current ||
       current.decision ||
       d.intakeChatType === "group"

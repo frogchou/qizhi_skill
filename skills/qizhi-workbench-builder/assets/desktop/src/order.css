@@ -1,0 +1,212 @@
+.detail .knowledge {
+  margin-left: auto;
+  color: var(--brand);
+  font-size: 14px;
+  padding: 5px 8px;
+}
+.detail .inline {
+  flex-wrap: wrap;
+}
+.detail .order-title {
+  font-size: 22px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.detail nav[role="tablist"] {
+  gap: clamp(4px, 2vw, 26px);
+  margin: 0 0 20px;
+  padding: 0;
+  overflow-x: auto;
+}
+.detail [role="tab"] {
+  padding: 10px 5px;
+}
+.detail [role="tab"]:focus-visible {
+  outline-offset: -2px;
+}
+.detail [role="tab"][aria-selected="true"] {
+  border-color: var(--brand);
+  color: var(--brand);
+  font-weight: 600;
+}
+.detail [role="tabpanel"] {
+  min-width: 0;
+}
+.detail .jump {
+  margin-bottom: 14px;
+}
+.detail .question {
+  margin: 0 0 18px;
+}
+.detail .question time {
+  float: right;
+  font-size: 13px;
+}
+.detail .question b {
+  font-size: 16px;
+}
+.detail h3 {
+  font-size: 16px;
+  color: #25374b;
+  margin: 16px 0 8px;
+}
+.detail details {
+  margin: 14px 0;
+}
+.detail summary {
+  cursor: pointer;
+  color: var(--brand);
+  font-weight: 500;
+  padding: 6px 0;
+}
+.detail .step {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--edge);
+  padding: 7px 0;
+}
+.detail .step small {
+  white-space: nowrap;
+}
+.detail .quiet {
+  margin-top: 14px;
+}
+.detail .timeline .event {
+  display: flow-root;
+}
+.detail .timeline time {
+  font-size: 13px;
+}
+.detail .file-group {
+  margin-bottom: 20px;
+}
+.file-row {
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  margin: 8px 0;
+  padding: 10px 14px;
+  color: #263749;
+}
+.file-row small {
+  display: block;
+}
+.file-row .inline {
+  gap: 5px;
+}
+.file-row .spacer {
+  min-width: 100px;
+}
+.file-row button {
+  font-size: 14px;
+  padding: 6px 10px;
+  color: var(--brand);
+}
+.preview {
+  max-height: 46vh;
+  overflow: auto;
+  border-top: 1px solid var(--edge);
+  margin-top: 10px;
+  padding: 4px;
+}
+.preview img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: auto;
+}
+.markdown,
+.plain {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+}
+.plain,
+.markdown p {
+  white-space: pre-wrap;
+}
+.markdown :is(h1, h2, h3, h4, h5, h6) {
+  margin: 14px 0 6px;
+  line-height: 1.45;
+  font-size: 16px;
+  letter-spacing: normal;
+}
+.markdown h1 {
+  font-size: 20px;
+}
+.markdown h2 {
+  font-size: 18px;
+}
+.markdown :is(ol, ul) {
+  padding-left: 1.5em;
+  margin: 8px 0;
+}
+.markdown .task-list-item {
+  list-style: none;
+}
+.markdown .task-list-item input {
+  width: auto;
+}
+.markdown blockquote {
+  border-left: 3px solid var(--brand);
+  margin: 10px 0;
+  padding-left: 12px;
+  color: #556578;
+}
+.markdown code,
+.inline-md code {
+  font-size: 0.94em;
+  background: #eef3f6;
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+.markdown pre {
+  background: #eef3f6;
+  padding: 10px;
+  overflow: auto;
+  border-radius: 6px;
+  white-space: pre;
+}
+.markdown pre code {
+  padding: 0;
+}
+.reference {
+  color: var(--brand);
+  text-decoration: underline dotted;
+}
+.table-scroll {
+  overflow-x: auto;
+  margin: 10px 0;
+}
+.markdown table {
+  border-collapse: collapse;
+  font-size: 14px;
+  min-width: 55%;
+}
+.markdown :is(th, td) {
+  border: 1px solid var(--edge);
+  padding: 6px 12px;
+  white-space: nowrap;
+}
+.markdown th {
+  background: #f2f6f7;
+}
+@media (max-width: 500px) {
+  .detail [role="tab"] {
+    font-size: 14px;
+    padding: 10px 3px;
+  }
+  .detail nav[role="tablist"] {
+    gap: 4px;
+    justify-content: space-between;
+  }
+  .detail .question time {
+    float: none;
+    display: block;
+  }
+  .file-row .spacer {
+    flex-basis: 100%;
+  }
+}

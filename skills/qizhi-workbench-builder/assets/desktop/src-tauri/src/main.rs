@@ -228,6 +228,52 @@ async fn upload(
         .map(String::from)
         .ok_or("缺少附件回执".into())
 }
+const DOWNLOAD_MAX: u64 = 64 * 1024 * 1024;
+const PREVIEW_MAX: u64 = 4 * 1024 * 1024;
+
+async fn verified_file(s: &Session, id: &str, file: &Value, limit: u64) -> Result<Vec<u8>> {
+    let size = file["sizeBytes"].as_u64().ok_or("缺少文件大小")?;
+    if size > limit {
+        return Err(if limit == PREVIEW_MAX {
+            "文件超过 4 MiB，请下载后查看"
+        } else {
+            "请通过栖知桌面下载超过 64 MiB 的文件"
+        }
+        .into());
+    }
+    let path = format!(
+        "/v1/tasks/{}/artifacts/{}",
+        segment(id)?,
+        segment(file["id"].as_str().unwrap_or_default())?
+    );
+    let mut stream = checked(s.request(&path, false)).await?.bytes_stream();
+    let mut data = Vec::new();
+    while let Some(chunk) = stream.next().await {
+        let bytes = chunk.map_err(|_| "下载中断")?;
+        if (data.len() + bytes.len()) as u64 > size {
+            return Err("文件大小校验失败".into());
+        }
+        data.extend_from_slice(&bytes);
+    }
+    if data.len() as u64 != size || file["sha256"] != format!("{:x}", Sha256::digest(&data)) {
+        return Err("文件校验失败，未保存".into());
+    }
+    Ok(data)
+}
+
+#[tauri::command]
+async fn preview(
+    store: State<'_, Store>,
+    session: String,
+    id: String,
+    file: Value,
+) -> Result<tauri::ipc::Response> {
+    let s = Session::get(&store, &session)?;
+    Ok(tauri::ipc::Response::new(
+        verified_file(&s, &id, &file, PREVIEW_MAX).await?,
+    ))
+}
+
 #[tauri::command]
 async fn download(
     app: AppHandle,
@@ -237,35 +283,39 @@ async fn download(
     file: Value,
 ) -> Result<bool> {
     let s = Session::get(&store, &session)?;
-    let path = format!(
-        "/v1/tasks/{}/artifacts/{}",
-        segment(&id)?,
-        segment(file["id"].as_str().unwrap_or_default())?
-    );
+    let Some(dest) = destination(&app, &file)? else {
+        return Ok(false);
+    };
+    let data = verified_file(&s, &id, &file, DOWNLOAD_MAX).await?;
+    save(&dest, &data)
+}
+
+#[tauri::command]
+async fn save_text(app: AppHandle, name: String, body: String) -> Result<bool> {
+    if !name.ends_with(".md") && !name.ends_with(".txt") {
+        return Err("仅支持导出 Markdown 或文本".into());
+    }
+    let Some(dest) = destination(&app, &json!({"fileName":name}))? else {
+        return Ok(false);
+    };
+    save(&dest, body.as_bytes())
+}
+
+fn destination(app: &AppHandle, file: &Value) -> Result<Option<std::path::PathBuf>> {
     let name = file["fileName"]
         .as_str()
         .unwrap_or("delivery")
         .replace(|c: char| c.is_control() || r#"<>:"/\|?*"#.contains(c), "_");
     let Some(dest) = app.dialog().file().set_file_name(name).blocking_save_file() else {
-        return Ok(false);
+        return Ok(None);
     };
     let path_out = dest.into_path().map_err(|_| "请选择本地文件")?;
-    let mut stream = checked(s.request(&path, false)).await?.bytes_stream();
-    let mut data = Vec::new();
-    while let Some(chunk) = stream.next().await {
-        let bytes = chunk.map_err(|_| "下载中断")?;
-        if data.len() + bytes.len() > 64 * 1024 * 1024 {
-            return Err("请通过栖知桌面下载超过 64 MiB 的文件".into());
-        }
-        data.extend_from_slice(&bytes);
-    }
-    if Some(data.len() as u64) != file["sizeBytes"].as_u64()
-        || file["sha256"] != format!("{:x}", Sha256::digest(&data))
-    {
-        return Err("文件校验失败，未保存".into());
-    }
-    let mut f = std::fs::File::create_new(&path_out).map_err(|_| "请选择新的可写文件名")?;
-    f.write_all(&data)
+    Ok(Some(path_out))
+}
+
+fn save(path_out: &std::path::Path, data: &[u8]) -> Result<bool> {
+    let mut f = std::fs::File::create_new(path_out).map_err(|_| "请选择新的可写文件名")?;
+    f.write_all(data)
         .and_then(|_| f.sync_all())
         .map_err(|_| "写入失败，文件可能不完整")?;
     Ok(true)
@@ -295,7 +345,9 @@ fn main() {
             call,
             watch,
             upload,
+            preview,
             download,
+            save_text,
             workbench_ready
         ])
         .run(tauri::generate_context!())
@@ -369,6 +421,61 @@ mod tests {
                 wait_for_activity(&session, "t", cursor).await.unwrap(),
                 "42"
             );
+        });
+        server.join().unwrap();
+    }
+    #[test]
+    fn artifact_bytes_are_verified_before_preview_or_save() {
+        use std::{
+            io::{BufRead, BufReader},
+            net::TcpListener,
+        };
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let s = Session {
+            id: "demo".into(),
+            origin: format!("http://{}", listener.local_addr().unwrap()),
+            token: "sample".into(),
+            http: Client::builder()
+                .no_proxy()
+                .timeout(Duration::from_secs(5))
+                .build()
+                .unwrap(),
+        };
+        let body = "## 交付".as_bytes();
+        let server = std::thread::spawn(move || {
+            for _ in 0..3 {
+                let (mut socket, _) = listener.accept().unwrap();
+                let headers = BufReader::new(&socket)
+                    .lines()
+                    .map(|line| line.unwrap().to_ascii_lowercase())
+                    .take_while(|l| !l.is_empty())
+                    .collect::<Vec<_>>();
+                assert!(headers[0].starts_with("get /v1/tasks/t/artifacts/f "));
+                assert!(headers.contains(&"authorization: bearer sample".to_string()));
+                write!(
+                    socket,
+                    "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n",
+                    body.len()
+                )
+                .unwrap();
+                socket.write_all(body).unwrap();
+            }
+        });
+        tauri::async_runtime::block_on(async {
+            let mut file = json!({"id":"f","sizeBytes":body.len(),"sha256":format!("{:x}",Sha256::digest(body))});
+            assert!(verified_file(&s, "t", &file, 2).await.is_err());
+            assert_eq!(
+                verified_file(&s, "t", &file, PREVIEW_MAX).await.unwrap(),
+                body
+            );
+            let data = verified_file(&s, "t", &file, DOWNLOAD_MAX).await.unwrap();
+            let path = std::env::temp_dir().join(format!("qizhi-{}.md", Uuid::new_v4()));
+            assert!(save(&path, &data).unwrap());
+            assert!(save(&path, b"other").is_err());
+            assert_eq!(std::fs::read(&path).unwrap(), body);
+            std::fs::remove_file(path).unwrap();
+            file["sha256"] = json!("invalid");
+            assert!(verified_file(&s, "t", &file, DOWNLOAD_MAX).await.is_err());
         });
         server.join().unwrap();
     }

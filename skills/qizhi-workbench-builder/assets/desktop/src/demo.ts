@@ -1,3 +1,4 @@
+import { saveText } from "./sdk";
 import type { Task, Detail, Transport } from "./sdk";
 import scenario from "./scenario.json";
 export function demo(): Transport {
@@ -32,6 +33,24 @@ export function demo(): Transport {
         source_system: sourceSystem,
         revision_number: 0,
       },
+      planSummary: { summary: scenario.capability },
+      plans: [{ id: "p1", version: 1, plan: {} }],
+      nodes: [
+        {
+          id: "n1",
+          node_key: "prepare",
+          plan_id: "p1",
+          display_title: "整理材料",
+          state: "completed",
+        },
+        {
+          id: "n2",
+          node_key: "result",
+          plan_id: "p1",
+          display_title: "生成交付内容",
+          state,
+        },
+      ],
       activities: [
         {
           id: 1,
@@ -86,20 +105,52 @@ export function demo(): Transport {
       (scenario.outputs as Record<string, string>)[String(sampleIndex)] ??
       (sampleIndex === 0 ? scenario.summary : "材料已整理，供本人核对。");
     d.currentReviewId = "r1";
-    d.acceptanceRounds = [{ id: "r1", round: 1 }];
+    d.acceptanceRounds = [
+      {
+        id: "r1",
+        round: 1,
+        decision: d.task.state === "accepted" ? "accept" : null,
+        criteria: [{ id: "result", requirement: "包含工作目标与处理结果" }],
+        assessment: {
+          items: [
+            {
+              id: "result",
+              status: "passed",
+              reason: "已生成**交付摘要**，请核对具体内容。",
+            },
+          ],
+        },
+      },
+    ];
+    if (d.task.state === "accepted") d.currentReviewId = null;
+    const body = [
+      "## 工作目标",
+      d.task.goal.split("\n")[0],
+      reply && "### 补充说明",
+      reply,
+      "### 处理结果",
+      output,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
     d.delivery = {
       answers: [
         {
           title: "交付摘要（演示）",
-          body: [d.task.goal.split("\n")[0], reply, output]
-            .filter(Boolean)
-            .join("\n"),
+          body,
+          format: "markdown",
         },
       ],
       artifactIds: ["a1"],
     };
     d.artifacts = [
-      { id: "a1", fileName: "交付摘要.txt", sizeBytes: 0, sha256: "" },
+      {
+        id: "a1",
+        fileName: "交付摘要.md",
+        mediaType: "text/markdown",
+        sizeBytes: new TextEncoder().encode(body).length,
+        sha256: "",
+      },
     ];
   }
   names.forEach((name, i) =>
@@ -116,6 +167,7 @@ export function demo(): Transport {
   );
   function change(d: Detail, state: string, message: string) {
     d.task.state = state;
+    if (d.nodes) d.nodes[1].state = state;
     const task = tasks.find((t) => t.id === d.task.id)!;
     task.state = state;
     task.updatedAt = stamp();
@@ -216,6 +268,8 @@ export function demo(): Transport {
           change(d, "cancelled", "已停止");
           return {};
         case "review":
+          if (d.acceptanceRounds) d.acceptanceRounds[0].decision = "accept";
+          d.currentReviewId = null;
           change(d, "accepted", "已确认验收");
           return {};
         default:
@@ -225,14 +279,14 @@ export function demo(): Transport {
     async upload() {
       return "demo-upload";
     },
+    async preview(id) {
+      return new TextEncoder().encode(
+        details.get(id)?.delivery?.answers[0].body ?? "",
+      ).buffer;
+    },
     async download(id, file) {
       const body = details.get(id)?.delivery?.answers[0].body ?? "";
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([body], { type: "text/plain" }));
-      a.download = file.fileName;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      return true;
+      return saveText(file.fileName, body);
     },
   };
 }

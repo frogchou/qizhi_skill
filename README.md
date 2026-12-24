@@ -7,7 +7,7 @@
 **把下面这句话复制给你的 Agent（Codex、WorkBuddy、Claude Code 等），让它一键安装 Skill。**
 
 ```text
-请从 https://github.com/frogchou/qizhi_skill/releases/download/v0.1.2/qizhi-workbench-builder-0.1.2.zip 下载栖知工作台 Skill，按你支持的方式为当前用户安装完整的 qizhi-workbench-builder 文件夹，并检查 SKILL.md、scripts 和 assets 是否可用。
+请从 https://github.com/frogchou/qizhi_skill/releases/download/v0.1.3/qizhi-workbench-builder-0.1.3.zip 下载栖知工作台 Skill，按你支持的方式为当前用户安装完整的 qizhi-workbench-builder 文件夹，并检查 SKILL.md、scripts 和 assets 是否可用。
 ```
 
 如果助手只能通过界面导入技能，请按下方[手动安装说明](#手动安装-skill)上传 ZIP。安装 Skill 本身不会创建工作台。
@@ -27,13 +27,38 @@
 
 默认从通用工作台开始，按你的工作内容设计。财务和文员是两个可选示例，只有选择对应岗位时才会把那一套演示资料复制到新项目。你也可以描述其他岗位，无需沿用示例的页面布局。
 
-[下载 Skill v0.1.2 预览版](https://github.com/frogchou/qizhi_skill/releases/download/v0.1.2/qizhi-workbench-builder-0.1.2.zip) · [版本说明与校验文件](https://github.com/frogchou/qizhi_skill/releases/tag/v0.1.2) · [直接运行示例](#直接运行示例) · [连接企业中台](#连接企业中台)
+[下载 Skill v0.1.3 预览版](https://github.com/frogchou/qizhi_skill/releases/download/v0.1.3/qizhi-workbench-builder-0.1.3.zip) · [版本说明与校验文件](https://github.com/frogchou/qizhi_skill/releases/tag/v0.1.3) · [直接运行示例](#直接运行示例) · [连接企业中台](#连接企业中台)
 
 | 财务 · 核对报销材料 | 文员 · 整理日常事务 |
 | --- | --- |
 | [![财务工作台核对差旅报销单和补充出差事由](docs/images/finance.png)](docs/images/finance.png) | [![文员工作台的通知、纪要和归档事项](docs/images/clerk.png)](docs/images/clerk.png) |
 
 两张截图均使用演示数据。可以先试用，无需中台账号。
+
+## 工单详情默认怎么展示
+
+从 v0.1.3 开始，用户只需描述岗位需求，工单详情就会沿用栖知桌面的四个页签。定制首页布局时，智能体可以直接复用[详情组件](skills/qizhi-workbench-builder/assets/desktop/src/OrderDetail.tsx)。
+
+| 页签 | 打开后能看到什么 |
+| --- | --- |
+| 任务编排 | 进行中的工单默认打开此页。先处理需要补充的材料，再按需展开计划步骤 |
+| 质检验收 | 待验收的工单默认打开此页。核对质检标准、判定和缺口后，点击「查看交付内容」 |
+| 交付内容 | 已完成的工单默认打开此页。阅读排版后的 Markdown，导出答复正文，预览或下载交付文件。辅助材料和历史版本分别列出 |
+| 执行记录 | 主动打开后才展示时间线。先看最近 20 条，再按需查看更多 |
+
+[![财务工作台中独立展示的交付内容和文件操作](docs/images/delivery.png)](docs/images/delivery.png)
+
+支持直接预览 4 MiB 以内的 Markdown、UTF-8 文本、CSV、TSV、JSON、日志和 PNG、JPEG、WebP 图片。Office、PDF 等文件请下载后用本机应用打开。原件下载上限 64 MiB，程序核对大小和 SHA-256 后保存到新文件。只有文字答复时，点击「导出正文」可保存为 Markdown 或纯文本。
+
+### 升级已有工作台
+
+更新 Skill 后，打开原工作台的源码目录，把下面的话复制给智能体。已生成的 EXE 需要重新编译才会包含这些改动。
+
+```text
+请用新版 qizhi-workbench-builder，按 references/order-detail.md 升级当前项目的工单详情。
+保留我的首页、配色和业务操作，合入四个页签、Markdown 显示、交付物预览、下载及正文导出。
+用演示数据验证，不提交真实工单。重新编译并自检，给我新版 EXE 路径。
+```
 
 ## 手动安装 Skill
 
@@ -65,9 +90,10 @@
 双击工作台 EXE 后，在财务示例里可以这样走完一张工单。
 
 1. 确认右上角显示「演示环境」，打开「核对差旅报销单」。
-2. 在「处理记录」中填写「参加项目交流会」，切到「企业知识」搜索「差旅报销」，再返回查看草稿。
-3. 点击「提交补充」，等待出现「查看并验收成果」。
-4. 打开交付结果，下载「交付摘要.txt」，再点击「验收成果」→「确认通过」。工单应显示「已验收」。
+2. 在「任务编排」填写「参加项目交流会」，打开「企业知识」搜索「差旅报销」，关闭搜索窗口后核对草稿。
+3. 点击「提交补充」，等工单进入「待验收」，打开「质检验收」核对结果。
+4. 点击「查看交付内容」，预览并下载「交付摘要.md」，或用「导出正文」单独保存答复。
+5. 点击「验收成果」→「确认通过」。工单应显示「已验收」。需要追溯时再打开「执行记录」。
 
 演示模式使用合成数据，重启会重置，不会上传选择的附件。接下来可用这句话继续修改。
 
@@ -107,13 +133,13 @@ node scripts/build-exe.mjs
 | 查看待办与进度 | 打开工单查看时间线。列表按页刷新，单张工单使用 SSE 事件和定时同步。飞书、邮件工单能否看到取决于账号绑定和中台权限。 |
 | 查询企业资料 | 在「企业知识」选择授权库并搜索。当前面板显示首批片段和来源。 |
 | 发起新任务 | 在「新建工单」中填写目标，选择一项只读能力、至多一个知识库和可选附件。采用标准执行和人工验收。 |
-| 取回结果 | 在「交付成果」核对本轮内容和提醒，下载文件后决定是否验收。涉及群投递或必须预览材料的操作请返回原入口办理。 |
+| 取回结果 | 在「交付内容」核对本轮内容和提醒，下载文件后决定是否验收。涉及群投递或必须预览材料的操作请返回原入口办理。 |
 
 当前单个附件上限为 8 MiB，下载文件上限为 64 MiB。提交超时请先刷新列表核对是否受理，避免重复下单。
 
 ## 中台更新后怎么办
 
-**已部署的旧工作台**需要把新版 [Rust 连接校验](skills/qizhi-workbench-builder/assets/desktop/src-tauri/src/main.rs) 中的 `origin` 函数和连接提示合入原项目，再运行 `node scripts/build-exe.mjs`。升级 Skill 不会改动已有 EXE。
+早于 v0.1.2 的工作台若需支持公网或 HTTP，还应把新版 [Rust 连接校验](skills/qizhi-workbench-builder/assets/desktop/src-tauri/src/main.rs) 中的 `origin` 函数和连接提示合入原项目，再运行 `node scripts/build-exe.mjs`。升级 Skill 不会改动已有 EXE。
 
 新建工单时会重新读取就绪能力和授权知识库。企业增加资源通常无需重装 Skill。若要调整页面，直接让助手修改已有项目。接口不兼容时，先比较新版 SDK 与项目中的实现，再迁移和测试。安装新 Skill 不会自动覆盖已生成的工作台。
 
@@ -151,6 +177,6 @@ $env:QIZHI_TEST_EXE = "1"
 node --test tests/windows-exe.test.mjs
 ```
 
-**预览版验证范围**包括独立生成项目、合成账号目录隔离、两种示例的浏览器流程、Rust 事件续读及 Windows Release EXE 首页启动自检。尚未完成三个助手的逐一安装验证和真实企业中台联调。部署前请按[联调清单](skills/qizhi-workbench-builder/references/verification.md)核对。
+**预览版验证范围**包括独立生成项目、合成账号目录隔离、两种示例的浏览器流程、Markdown 渲染、预览、下载及导出内容核对、本机模拟中台的文件校验、Rust 事件续读及 Windows Release EXE 首页启动自检。尚未完成三个助手的逐一安装验证和真实企业中台联调。部署前请按[联调清单](skills/qizhi-workbench-builder/references/verification.md)核对。
 
-[技能入口](skills/qizhi-workbench-builder/SKILL.md) · [中台接口与权限](skills/qizhi-workbench-builder/references/platform.md) · [模板与升级](skills/qizhi-workbench-builder/references/development.md) · [开发计划](PLAN.md)
+[技能入口](skills/qizhi-workbench-builder/SKILL.md) · [中台接口与权限](skills/qizhi-workbench-builder/references/platform.md) · [工单详情规范](skills/qizhi-workbench-builder/references/order-detail.md) · [模板与升级](skills/qizhi-workbench-builder/references/development.md) · [开发计划](PLAN.md)

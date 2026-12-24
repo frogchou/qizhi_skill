@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type ReactNode } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import {
@@ -10,10 +10,6 @@ import {
   Check,
   CircleAlert,
   Pause,
-  Download,
-  Paperclip,
-  X,
-  Search,
   ArrowLeft,
   ArrowRight,
 } from "lucide-react";
@@ -21,19 +17,24 @@ import {
   Workbench,
   native,
   phase,
-  done,
-  ended,
-  answer,
-  reviewRound,
-  type Question,
-  type Detail,
   type Task,
   type Capability,
   type Dataset,
-  type Hit,
 } from "./sdk";
 import { demo } from "./demo";
 import config from "../workbench.manifest.json";
+import { DetailPane } from "./OrderDetail";
+import { Markdown } from "./Markdown";
+import {
+  Dialog,
+  useRequest,
+  useAction,
+  Attachment,
+  ErrorText,
+  date,
+  style,
+  time,
+} from "./shared";
 import "./style.css";
 
 import scenario from "./scenario.json";
@@ -47,43 +48,6 @@ const channels: Record<string, string> = {
   scheduled: "定时任务",
   console: "控制台",
 };
-const states: Record<string, string> = {
-  awaiting_user_input: "待补充",
-  awaiting_review: "待验收",
-  running: "处理中",
-  accepted: "已验收",
-  succeeded: "已完成",
-  completed: "已完成",
-  failed: "失败",
-  cancelled: "已停止",
-  stopped: "已停止",
-  received: "已接收",
-  planning: "规划中",
-  checking: "核验中",
-  planning_failed: "规划失败",
-};
-const date = (s: string) =>
-  new Date(s).toLocaleString("zh-CN", {
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-const time = (s: string) =>
-  date(s).replace(date(new Date().toISOString()).slice(0, 5), "今天");
-function style(s: string) {
-  return s === "awaiting_user_input"
-    ? "amber"
-    : s === "awaiting_review"
-      ? "purple"
-      : done(s)
-        ? "green"
-        : ended(s)
-          ? "red"
-          : "teal";
-}
-const error = (e: unknown) => (e instanceof Error ? e.message : String(e));
 function Tabs({
   items,
   current,
@@ -101,103 +65,6 @@ function Tabs({
         </button>
       ))}
     </nav>
-  );
-}
-function Dialog({
-  title,
-  close,
-  children,
-}: {
-  title: string;
-  close: () => void;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    ref.current?.showModal();
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      onCancel={(e) => {
-        e.preventDefault();
-        close();
-      }}
-    >
-      <header>
-        <h2>{title}</h2>
-        <button aria-label="关闭" onClick={close}>
-          <X />
-        </button>
-      </header>
-      {children}
-    </dialog>
-  );
-}
-function useRequest<T>(load: () => Promise<T>, ms = 0, rev = 0) {
-  const [value, set] = useState<T>();
-  const [message, fail] = useState("");
-  const [sync, stamp] = useState("");
-  useEffect(() => {
-    let active = true,
-      timer: number;
-    async function run() {
-      try {
-        const data = await load();
-        if (active) {
-          set(data);
-          fail("");
-          stamp(new Date().toISOString());
-        }
-      } catch (e) {
-        if (active) {
-          set(undefined);
-          fail(error(e));
-        }
-      }
-      if (active && ms) timer = window.setTimeout(run, ms);
-    }
-    void run();
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [ms, rev]);
-  return { value, message, sync };
-}
-function useAction() {
-  const [message, fail] = useState(""),
-    [busy, lock] = useState(false);
-  async function run(fn: () => Promise<void>) {
-    if (busy) return;
-    lock(true);
-    fail("");
-    try {
-      await fn();
-    } catch (e) {
-      fail(error(e));
-    } finally {
-      lock(false);
-    }
-  }
-  return { message, busy, run };
-}
-function Attachment({ pick }: { pick: (f?: File) => void }) {
-  const [name, set] = useState("");
-  return (
-    <label className="file">
-      <Paperclip size={17} />
-      {name || "添加附件"}
-      <input
-        aria-label="选择附件"
-        type="file"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          set(f?.name ?? "");
-          pick(f);
-        }}
-      />
-    </label>
   );
 }
 function Create({
@@ -294,420 +161,6 @@ function Create({
     </Dialog>
   );
 }
-function ErrorText({ text }: { text: string }) {
-  return text ? <p role="alert">{text}</p> : null;
-}
-function Knowledge({ api }: { api: Workbench }) {
-  const ds = useRequest(() => api.datasets());
-  const [id, select] = useState(""),
-    [q, set] = useState(""),
-    [hits, show] = useState<Hit[]>();
-  const a = useAction();
-  const selected = id || ds.value?.[0]?.id || "";
-  return (
-    <section>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void a.run(async () => {
-            show(undefined);
-            show((await api.search(selected, q.trim())).items);
-          });
-        }}
-      >
-        <label>
-          授权知识库
-          <select
-            aria-label="授权知识库"
-            disabled={a.busy}
-            value={selected}
-            onChange={(e) => {
-              select(e.target.value);
-              show(undefined);
-            }}
-          >
-            {ds.value?.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="inline">
-          <input
-            type="search"
-            placeholder="搜索资料或办事流程"
-            value={q}
-            onChange={(e) => set(e.target.value)}
-          />
-          <button
-            className="primary"
-            disabled={!selected || !q.trim() || a.busy}
-          >
-            <Search size={16} />
-            检索
-          </button>
-        </div>
-      </form>
-      <ErrorText text={a.message || ds.message} />
-      {ds.value?.length === 0 && <p>未授权知识库</p>}
-      {hits?.length === 0 && <p>没有匹配资料</p>}
-      {hits?.map((h, i) => (
-        <article key={i}>
-          <b>{h.title || h.documentName || h.documentId}</b>
-          <p>{h.text}</p>
-          <small>
-            来源 · {selected} / {h.documentId} / {h.chunkId}
-          </small>
-        </article>
-      ))}
-    </section>
-  );
-}
-function Reply({
-  api,
-  d,
-  q,
-  refresh,
-}: {
-  api: Workbench;
-  d: Detail;
-  q: Question;
-  refresh: () => void;
-}) {
-  const [file, pick] = useState<File>(),
-    a = useAction();
-  const key = useRef(crypto.randomUUID()),
-    [sent, mark] = useState(false);
-  const staged = useRef<{ file: File; id: string } | null>(null);
-  const schema = q.responseSchema;
-  if (!schema?.properties || q.previewArtifactIds?.length)
-    return <p>{q.title} · 请在栖知桌面核对完整要求和预览材料后办理。</p>;
-  return (
-    <article className="event">
-      {q.requestedAt && <time>{time(q.requestedAt)}</time>}
-      <b>{q.title}</b>
-      <form
-        className="ask"
-        onChange={() => {
-          key.current = crypto.randomUUID();
-        }}
-        onSubmit={(e) => {
-          e.preventDefault();
-          const form = new FormData(e.currentTarget);
-          void a.run(async () => {
-            const response = Object.fromEntries(
-              Object.entries(schema.properties).flatMap(([k, f]) => {
-                const v = String(form.get(k) ?? "").trim();
-                if (!v && schema.required?.includes(k))
-                  throw Error("请完成必填项");
-                return v ? [[k, answer(f, v)]] : [];
-              }),
-            );
-            const channel =
-              ["email", "feishu"].includes(d.task.source_system ?? "") ||
-              d.intakeChatType;
-            if (file && staged.current?.file !== file)
-              staged.current = {
-                file,
-                id: await api.transport.upload(
-                  file,
-                  channel ? d.task.id : undefined,
-                ),
-              };
-            const inputs = file && staged.current ? [staged.current.id] : [];
-            await api.respond(d.task.id, q.id, response, inputs, key.current);
-            mark(true);
-            refresh();
-          });
-        }}
-      >
-        <p>{q.prompt}</p>
-        {Object.entries(schema.properties).map(([k, f]) => {
-          const choices =
-            f.enum ?? (f.type === "boolean" ? [true, false] : null);
-          const required = schema.required?.includes(k);
-          return (
-            <label key={k}>
-              {k === "answer" ? "" : k}
-              {choices ? (
-                <select aria-label={k} required={required} name={k}>
-                  <option value="">请选择</option>
-                  {choices.map((v) => (
-                    <option key={JSON.stringify(v)} value={JSON.stringify(v)}>
-                      {String(v)}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <textarea
-                  aria-label={k}
-                  required={required}
-                  name={k}
-                  minLength={f.minLength}
-                  maxLength={f.maxLength}
-                  placeholder={
-                    f.type === "array" ? "每行一项" : "填写补充说明…"
-                  }
-                />
-              )}
-            </label>
-          );
-        })}
-        <ErrorText text={a.message} />
-        <footer>
-          <Attachment pick={pick} />
-          <button disabled={a.busy || sent} className="primary">
-            提交补充
-          </button>
-        </footer>
-      </form>
-    </article>
-  );
-}
-function Delivery({
-  api,
-  d,
-  refresh,
-}: {
-  api: Workbench;
-  d: Detail;
-  refresh: () => void;
-}) {
-  const a = useAction(),
-    key = useRef(crypto.randomUUID()),
-    round = reviewRound(d);
-  const files = d.artifacts.filter(
-    (f) => !d.delivery || d.delivery.artifactIds.includes(f.id),
-  );
-  const ready =
-    d.task.state === "awaiting_review" &&
-    d.task.execution_mode !== "fully_autonomous";
-  const [confirm, set] = useState(false);
-  return (
-    <section>
-      {d.delivery?.answers.map((x, i) => (
-        <article key={i}>
-          <b>{x.title}</b>
-          <p>{x.body}</p>
-        </article>
-      ))}
-      {files.map((file) => (
-        <button
-          key={file.id}
-          className="outline"
-          disabled={a.busy}
-          onClick={() =>
-            a.run(async () => {
-              await api.transport.download(d.task.id, file);
-            })
-          }
-        >
-          <Download size={16} />
-          {file.fileName}
-        </button>
-      ))}
-      {!d.delivery?.answers.length && !files.length && (
-        <p>暂无可查看的交付成果</p>
-      )}
-      {ready &&
-        (round &&
-        !round.decision &&
-        d.intakeChatType !== "group" &&
-        (!!d.delivery?.answers.length || !!files.length) ? (
-          <footer>
-            <button className="primary" onClick={() => set(true)}>
-              验收成果
-            </button>
-          </footer>
-        ) : (
-          <p>请在原入口核对验收版本、内容和发布范围。</p>
-        ))}
-      {confirm && (
-        <Dialog title="确认验收" close={() => !a.busy && set(false)}>
-          <p>
-            确认接受工单 {d.task.id} 第 {round?.round} 轮交付？
-            {["feishu", "email"].includes(d.task.source_system ?? "")
-              ? "中台可能通知原渠道。"
-              : ""}
-          </p>
-          <ErrorText text={a.message} />
-          <footer>
-            <button
-              className="primary"
-              disabled={a.busy}
-              onClick={() =>
-                a.run(async () => {
-                  await api.review(d, key.current);
-                  set(false);
-                  refresh();
-                })
-              }
-            >
-              确认通过
-            </button>
-          </footer>
-        </Dialog>
-      )}
-      {!confirm && <ErrorText text={a.message} />}
-    </section>
-  );
-}
-function DetailPane({
-  id,
-  api,
-  rev,
-  refresh,
-}: {
-  id: string;
-  api: Workbench;
-  rev: number;
-  refresh: () => void;
-}) {
-  const [tab, switchTab] = useState("处理记录");
-  const [tick, bump] = useState(0);
-  const { value: d, message } = useRequest(
-    () => api.detail(id),
-    api.transport.watch ? 8000 : 700,
-    rev + tick,
-  );
-  const live = !!d && !ended(d.task.state),
-    a = useAction();
-  const cursor = useRef("0");
-  useEffect(() => {
-    for (const event of d?.activities ?? [])
-      if (
-        /^\d+$/.test(String(event.id)) &&
-        BigInt(event.id) > BigInt(cursor.current)
-      )
-        cursor.current = String(event.id);
-  }, [d]);
-  const [stop, setStop] = useState(false);
-  const [stream, signal] = useState(false);
-  useEffect(() => {
-    const watch = api.transport.watch;
-    if (!watch || !live) return;
-    let active = true;
-    async function loop() {
-      let after = cursor.current;
-      while (active) {
-        try {
-          const next = await watch!(id, after);
-          if (!active) return;
-          signal(true);
-          if (next !== after) {
-            after = next;
-            bump((t) => t + 1);
-            await new Promise((r) => setTimeout(r, 800));
-            if (BigInt(cursor.current) > BigInt(after)) after = cursor.current;
-          }
-        } catch {
-          if (!active) return;
-          signal(false);
-          await new Promise((r) => setTimeout(r, 12000));
-        }
-      }
-    }
-    void loop();
-    return () => {
-      active = false;
-    };
-  }, [id, api, live]);
-  if (!d)
-    return (
-      <section>
-        <ErrorText text={message} />
-        {!message && "读取中…"}
-      </section>
-    );
-  const t = d.task,
-    [title, ...text] = t.goal.split("\n");
-  const revKey =
-    (d.currentReviewId ?? "") + "-" + t.revision_number + "-" + t.state;
-  const warning = [...(d.acceptanceRounds ?? [])]
-    .filter((r) => (r.revision_number ?? 0) === (t.revision_number ?? 0))
-    .sort((a, b) => b.round - a.round)[0]?.assessment?.warning;
-  const auto = t.execution_mode === "fully_autonomous";
-  const ready = t.state === "awaiting_review" && !auto;
-  return (
-    <div className="detail">
-      <div className="inline">
-        <span className={"badge " + style(t.state)}>
-          {states[t.state] ?? t.state}
-        </span>
-        <span className="meta"># {id}</span>
-        {api.transport.watch && live && (
-          <small>{stream ? "事件已连接" : "定时同步"}</small>
-        )}
-      </div>
-      <h2>{title}</h2>
-      {text.length > 0 && <p>请求　{text.join("\n")}</p>}
-      {warning && <p className="amber">核验提醒 · {warning}</p>}
-      <Tabs
-        items={["处理记录", "企业知识", "交付成果"]}
-        current={tab}
-        onPick={switchTab}
-      />
-      {tab === "企业知识" ? (
-        <Knowledge api={api} />
-      ) : tab === "交付成果" ? (
-        <Delivery key={revKey} d={d} api={api} refresh={refresh} />
-      ) : null}
-      <div hidden={tab !== "处理记录"}>
-        <div className="timeline">
-          {!auto &&
-            d.interactions
-              ?.filter((q) => q.state === "pending")
-              .map((q) => (
-                <Reply key={q.id} api={api} d={d} q={q} refresh={refresh} />
-              ))}
-          {ready && (
-            <article className="event">
-              <button className="primary" onClick={() => switchTab("交付成果")}>
-                查看并验收成果
-              </button>
-            </article>
-          )}
-          {[...d.activities]
-            .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt))
-            .map((e) => (
-              <article className="event" key={e.id}>
-                <time>{time(e.occurredAt)}</time>
-                <b>{e.message}</b>
-              </article>
-            ))}
-          {!d.activities.length && <p>暂无处理记录</p>}
-        </div>
-        {live && !ready && (
-          <button className="quiet" onClick={() => setStop(true)}>
-            停止工单
-          </button>
-        )}
-        {stop && (
-          <Dialog title="停止工单" close={() => !a.busy && setStop(false)}>
-            <p>确认停止 {id}？已发生的外部操作无法撤销。</p>
-            <ErrorText text={a.message} />
-            <footer>
-              <button
-                className="primary"
-                disabled={a.busy}
-                onClick={() =>
-                  a.run(async () => {
-                    await api.stop(id);
-                    setStop(false);
-                    refresh();
-                  })
-                }
-              >
-                确认停止
-              </button>
-            </footer>
-          </Dialog>
-        )}
-      </div>
-    </div>
-  );
-}
 function Row({
   task: t,
   selected,
@@ -730,7 +183,9 @@ function Row({
         <Icon />
       </i>
       <span>
-        <b>{t.goal.split("\n")[0]}</b>
+        <b>
+          <Markdown inline>{t.goal.split("\n")[0]}</Markdown>
+        </b>
         <small>
           # {t.id}　|　渠道 · {channels[t.sourceSystem] ?? t.sourceSystem}
         </small>

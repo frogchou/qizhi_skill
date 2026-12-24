@@ -185,6 +185,13 @@ test("初始化独立项目，保留原项目和锁文件", () => {
       "scripts/build-exe.mjs",
       "src/sdk.ts",
       "src/main.tsx",
+      "src/OrderDetail.tsx",
+      "src/order.ts",
+      "src/Delivery.tsx",
+      "src/order.css",
+      "src/Markdown.tsx",
+      "src/shared.tsx",
+      "tests/order.test.ts",
       ".gitignore",
     ])
       assert.ok(read(n).length);
