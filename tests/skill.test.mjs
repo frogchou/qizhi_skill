@@ -7,6 +7,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { discover } from "../skills/qizhi-workbench-builder/scripts/discover.mjs";
+import {
+  exeName,
+  releaseArtifact,
+} from "../skills/qizhi-workbench-builder/assets/desktop/scripts/build-exe.mjs";
 const create = fileURLToPath(
   new URL(
     "../skills/qizhi-workbench-builder/scripts/create.mjs",
@@ -69,23 +73,53 @@ test("无权时中止且不输出响应正文", async () => {
     /HTTPS/,
   );
 });
+test("按工作台名称生成有效 Windows 文件名", () => {
+  assert.equal(exeName("我的值班台"), "我的值班台.exe");
+  assert.equal(exeName("运维/主机:02"), "运维_主机_02.exe");
+  assert.equal(exeName("CON"), "qizhi-workbench.exe");
+});
+
+test("从 Cargo 回执定位本次编译的主程序，不猜测 target 目录", () => {
+  const app = {
+    reason: "compiler-artifact",
+    target: { kind: ["bin"], name: "qizhi-workbench" },
+    executable: join("独立目录", "release", "qizhi-workbench.exe"),
+  };
+  const wrong = JSON.stringify({ ...app, profile: { test: true } });
+  assert.throws(() => releaseArtifact(wrong), /Windows/);
+  assert.equal(
+    releaseArtifact(wrong + "\n" + JSON.stringify(app)),
+    app.executable,
+  );
+});
+
 test("初始化独立项目，保留原项目和锁文件", () => {
   const root = mkdtempSync(join(tmpdir(), "qizhi-kit-"));
   const ids = new Set();
   for (const role of ["development", "operations"]) {
     const path = join(root, role);
     const run = () =>
-      spawnSync(process.execPath, [create, path, role, "示例工作台"], {
-        encoding: "utf8",
-      });
+      spawnSync(
+        process.execPath,
+        [create, path, role, "示例工作台", "--source-only"],
+        {
+          encoding: "utf8",
+        },
+      );
     const result = run();
     assert.equal(result.status, 0, result.stderr);
     const read = (name) => readFileSync(join(path, name), "utf8");
     assert.equal(JSON.parse(read("workbench.manifest.json")).role, role);
+    assert.equal(
+      JSON.parse(read("package.json")).scripts.exe,
+      "node scripts/build-exe.mjs",
+    );
+    assert.equal(existsSync(join(path, "release")), false);
     ids.add(JSON.parse(read("src-tauri/tauri.conf.json")).identifier);
     for (const n of [
       "pnpm-lock.yaml",
       "src-tauri/Cargo.lock",
+      "scripts/build-exe.mjs",
       "src/sdk.ts",
       "src/main.tsx",
       ".gitignore",

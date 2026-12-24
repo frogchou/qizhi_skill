@@ -1,10 +1,33 @@
 # 栖知工作台开发套件
 
-**把你的日常工作讲给编程智能体，让它为你搭一个能调用栖知中台的桌面工作台。**
+**把你的日常工作讲给编程智能体，拿到一个能双击运行的 Windows 工作台 EXE 和一份可继续修改的源码。**
+
+## 一句话安装 Skill
+
+**把下面这句话复制给你的 Agent（Codex、WorkBuddy、Claude Code 等），让它一键安装 Skill。**
+
+```text
+请从 https://github.com/frogchou/qizhi_skill/releases/download/v0.1.1/qizhi-workbench-builder-0.1.1.zip 下载栖知工作台 Skill，按你支持的方式为当前用户安装完整的 qizhi-workbench-builder 文件夹，并检查 SKILL.md、scripts 和 assets 是否可用。
+```
+
+如果助手只能通过界面导入技能，请按下方[手动安装说明](#手动安装-skill)上传 ZIP。安装 Skill 本身不会创建工作台。
+
+## 使用示例
+
+**安装后，再把下面这段话发给同一个 Agent。** 把岗位、工作习惯和想看到的内容换成你自己的即可。
+
+```text
+请使用 qizhi-workbench-builder 为我制作一个名叫“我的值班台”的 Windows 工作台。
+我做运维，每天接班先看等我补日志的工单，其次是待验收的工单。
+左侧按这个顺序列出工单，右侧显示处理记录。查企业手册时保留我写到一半的补料草稿。
+先用演示数据验证，不要提交真实工单。完成后请直接交付能双击运行的 EXE 和源码目录。
+```
+
+完成后，打开助手返回的 `release/我的值班台.exe`。程序首次启动进入演示环境，无需中台账号。**构建端**需要 Windows、Node.js 24、pnpm 11.7、Rust、MSVC C++ 构建工具和 WebView2。**运行端**需要兼容的 Windows 和 WebView2，无需安装编程助手、Node.js、Rust 或启动开发服务器。
 
 运维接班时想先看到等着补日志的工单，研发负责人更关心哪些需求等着验收。用同一套中台，两个人可以有完全不同的首页、操作顺序和提醒方式。工作台生成后是独立项目，可以继续修改，也可以在关闭编程助手后单独运行。
 
-[下载 Skill v0.1.0 预览版](https://github.com/frogchou/qizhi_skill/releases/download/v0.1.0/qizhi-workbench-builder-0.1.0.zip) · [版本说明与校验文件](https://github.com/frogchou/qizhi_skill/releases/tag/v0.1.0) · [直接运行示例](#直接运行示例) · [连接企业中台](#连接企业中台)
+[下载 Skill v0.1.1 预览版](https://github.com/frogchou/qizhi_skill/releases/download/v0.1.1/qizhi-workbench-builder-0.1.1.zip) · [版本说明与校验文件](https://github.com/frogchou/qizhi_skill/releases/tag/v0.1.1) · [直接运行示例](#直接运行示例) · [连接企业中台](#连接企业中台)
 
 | 运维值班台 · 按工单处理 | 研发交付台 · 按阶段查看 |
 | --- | --- |
@@ -12,9 +35,7 @@
 
 两张截图均使用演示数据。可以先试用，无需中台账号。
 
-## 让智能体帮你搭建
-
-### 1. 安装 Skill
+## 手动安装 Skill
 
 下载上方 ZIP。包内的 `qizhi-workbench-builder` 文件夹包含技能入口、使用指南、脚本和桌面模板。**请保留整个文件夹**，单独复制 `SKILL.md` 会缺少生成项目所需的文件。
 
@@ -27,63 +48,51 @@
 
 例如，Windows 上给当前用户的 Codex 安装后，应能找到 `%USERPROFILE%\.agents\skills\qizhi-workbench-builder\SKILL.md`。若助手没有识别到技能，先检查有无多套一层同名目录，再重新打开项目。各助手的安装和脚本权限仍需在实际使用的版本中确认。
 
-### 2. 描述一次具体工作
-
-把下面这段话交给助手，可以直接改成自己的岗位、习惯和交付要求。
-
-> 使用 qizhi-workbench-builder 帮我做一个 Windows 运维值班台。每天接班我先看飞书和邮件发起的工单，最怕漏掉等我补日志的请求。请把这些工单放到最前面，右边显示处理记录。我想边查运维手册边写补充说明，切换回来时保留草稿。交班前我要核对并下载成果。
->
-> 请在一个新目录生成独立项目，先用演示数据跑通，不提交真实工单。告诉我哪些数据已有来源，哪些还需要企业提供。完成后启动预览并说明如何继续修改。
+## 换一个岗位试试
 
 如果你负责研发交付，可以这样描述。
 
-> 使用 qizhi-workbench-builder 建一个研发交付看板。把待我确认、研发中、已交付分成三列。点开需求时，我想先看到设计约束和这一轮交付文件，再决定是否验收。没有接入代码仓库时不要展示提交或构建状态。
+```text
+使用 qizhi-workbench-builder 建一个研发交付看板。把待我确认、研发中、已交付分成三列。
+点开需求时，我想先看到设计约束和这一轮交付文件，再决定是否验收。
+没有接入代码仓库时不要展示提交或构建状态。请构建并验证 Windows EXE，给我程序和源码路径。
+```
 
 建议说明**什么事情触发工作、你先做哪个判断、需要查哪些材料、哪些操作必须本人确认、最后交付什么**。助手应当把这些要求和缺少的资源记录在生成项目的 `WORKBENCH.md` 中。
 
-### 3. 试用并继续修改
+## 试用并继续修改
 
-运行生成的项目需要 Node.js 24 和 pnpm 11.7。可以让助手按下方命令检查环境并启动预览。运维示例里可以这样走完一张工单。
+双击工作台 EXE 后，在运维示例里可以这样走完一张工单。
 
 1. 确认右上角显示「演示环境」，打开「生产环境接口延迟排查」。
 2. 在「处理记录」中写几句模拟日志，切到「企业知识」搜索「服务」，再返回查看草稿。
 3. 点击「提交补充」，等待出现「查看并验收成果」。
 4. 打开交付结果，下载「交付摘要.txt」，再点击「验收成果」→「确认通过」。工单应显示「已验收」。
 
-浏览器演示使用合成数据，刷新会重置，不会上传选择的附件。接下来可用这句话继续修改。
+演示模式使用合成数据，重启会重置，不会上传选择的附件。接下来可用这句话继续修改。
 
 > 请在现有项目里修改。把待验收工单排在待补料后面，保留我改过的颜色和快捷操作，并补上排序测试。不要重新生成整个项目。
 
 ## 直接运行示例
 
-不安装 Skill 也可以从源码生成工作台。以下命令适用于已安装 Git、Node.js 24 和 pnpm 11.7 的 PowerShell 环境。
+如果你喜欢命令行，可以在满足上述构建条件并安装 Git 的 Windows 电脑上打开 PowerShell，直接从源码生成示例。首次编译需要下载依赖，请等待出现「已验证 Windows Release 程序」。
 
 ```powershell
 git clone https://github.com/frogchou/qizhi_skill.git
 Set-Location qizhi_skill
 node ./skills/qizhi-workbench-builder/scripts/create.mjs ../my-workbench operations "我的值班台"
+```
+
+生成命令的三个参数依次为新项目目录、岗位起点和工作台名称。上述命令生成 `../my-workbench/release/我的值班台.exe`。想用研发看板时，把 `operations` 换成 `development`，并使用新的目录名。生成器拒绝覆盖已有项目。
+
+构建会在只放有 EXE 的目录启动一次自检。演示数据和界面加载成功后窗口自动退出，脚本输出文件的绝对路径。正常双击不会触发自检退出。若无法编译或验证，请检查缺失依赖及日志，修复后进入刚才的项目目录重新运行构建，**不要重复初始化**。
+
+```powershell
 Set-Location ../my-workbench
-pnpm install --frozen-lockfile
-pnpm dev
+node scripts/build-exe.mjs
 ```
 
-打开 [本地预览](http://127.0.0.1:1420/)。生成命令的三个参数依次为新项目目录、岗位起点和窗口名称。想用研发看板时，把 `operations` 换成 `development`，并使用新的目录名。生成器会拒绝覆盖已有目录。
-
-### 运行 Windows 桌面程序
-
-桌面端还需要 Rust 工具链、Visual Studio C++ 构建工具和 WebView2。在项目目录按 `Ctrl+C` 停止上面的预览服务，再运行桌面开发命令。
-
-```powershell
-pnpm tauri dev
-```
-
-开发完成后，退出开发服务并在生成项目中构建独立程序。
-
-```powershell
-pnpm tauri build --no-bundle
-```
-
-默认输出为 `src-tauri/target/release/qizhi-workbench.exe`。若设置了 `CARGO_TARGET_DIR`，请在对应的 `release` 子目录查找。
+只想生成源码再定制时，在 `create.mjs` 命令末尾加 `--source-only`。前端预览可在生成项目中运行 `pnpm install --frozen-lockfile` 和 `pnpm dev`，访问 [本地预览](http://127.0.0.1:1420/)。修改后仍需执行上面的构建命令才能得到新版 EXE。
 
 ## 连接企业中台
 
@@ -131,6 +140,13 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml
 
 输出的 Skill ZIP 和 SHA-256 文件位于仓库的 `release/` 目录。已安装 Chromium 时可设置 `QIZHI_CHROMIUM` 指向其可执行文件并跳过浏览器安装。新增模板文件时请同步维护打包和初始化脚本。
 
-**预览版验证范围**包括独立生成项目、合成账号目录隔离、两种示例的浏览器流程、Rust 事件续读及 Windows 程序启动。尚未完成三个助手的逐一安装验证和真实企业中台联调。部署前请按[联调清单](skills/qizhi-workbench-builder/references/verification.md)核对。
+在可启动桌面程序的 Windows 构建机上，可以从仓库根目录执行下面的集成测试。它会生成真实 EXE，将其单独复制到空目录，核对首页加载和项目名称，并验证错误的名称会被拒绝。
+
+```powershell
+$env:QIZHI_TEST_EXE = "1"
+node --test tests/windows-exe.test.mjs
+```
+
+**预览版验证范围**包括独立生成项目、合成账号目录隔离、两种示例的浏览器流程、Rust 事件续读及 Windows Release EXE 首页启动自检。尚未完成三个助手的逐一安装验证和真实企业中台联调。部署前请按[联调清单](skills/qizhi-workbench-builder/references/verification.md)核对。
 
 [技能入口](skills/qizhi-workbench-builder/SKILL.md) · [中台接口与权限](skills/qizhi-workbench-builder/references/platform.md) · [模板与升级](skills/qizhi-workbench-builder/references/development.md) · [开发计划](PLAN.md)

@@ -271,12 +271,33 @@ async fn download(
         .map_err(|_| "写入失败，文件可能不完整")?;
     Ok(true)
 }
+// A normal close returns zero. Only a mounted WebView in the requested build
+// may return the probe's success code, including when a shared Cargo cache is used.
+#[tauri::command]
+fn workbench_ready(app: AppHandle, name: String) {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--qizhi-build-probe")) {
+        let expected = std::env::args_os().nth(2);
+        app.exit(
+            if expected.as_deref() == Some(std::ffi::OsStr::new(&name)) {
+                42
+            } else {
+                43
+            },
+        );
+    }
+}
 fn main() {
     tauri::Builder::default()
         .manage(Store::default())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
-            connect, disconnect, call, watch, upload, download
+            connect,
+            disconnect,
+            call,
+            watch,
+            upload,
+            download,
+            workbench_ready
         ])
         .run(tauri::generate_context!())
         .expect("启动失败");

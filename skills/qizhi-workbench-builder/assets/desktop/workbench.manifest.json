@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "运维值班台",
   "role": "operations",
-  "sdkVersion": "0.1.0",
+  "sdkVersion": "0.1.1",
   "contract": "v1",
   "requiredCapabilities": [],
   "modules": [

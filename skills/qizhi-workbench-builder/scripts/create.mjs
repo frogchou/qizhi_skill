@@ -9,16 +9,21 @@ import {
 import { resolve, relative, dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
+import { spawnSync } from "node:child_process";
 
-const [dir, role = "operations", title] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const sourceOnly = args.at(-1) === "--source-only";
+if (sourceOnly) args.pop();
+const [dir, role = "operations", title] = args;
 const defaults = { operations: "运维值班台", development: "研发交付台" };
 if (
   !dir ||
+  args.length > 3 ||
   !Object.hasOwn(defaults, role) ||
   (title && (title.length > 50 || /[\x00-\x1f]/.test(title)))
 ) {
   console.error(
-    "node create.mjs <新目录> [operations|development] [工作台名称]",
+    "node create.mjs <新目录> [operations|development] [工作台名称] [--source-only]",
   );
   process.exit(2);
 }
@@ -43,6 +48,7 @@ for (const name of [
   "index.html",
   ".gitignore",
   "src",
+  "scripts",
   "tests",
   "e2e",
   "playwright.config.ts",
@@ -68,8 +74,17 @@ update("src-tauri/tauri.conf.json", (c) => {
   c.identifier = "com.qizhi.workbench.w" + randomUUID().replaceAll("-", "");
   c.app.windows[0].title = name;
 });
-console.log(
-  "已创建 " +
-    target +
-    "，请先完善 WORKBENCH.md，再运行 pnpm install --frozen-lockfile 和 pnpm dev。",
-);
+console.log("源码目录：" + target);
+if (sourceOnly) {
+  console.log(
+    "定制完成后在项目根目录执行 node scripts/build-exe.mjs 交付 Windows EXE。",
+  );
+} else {
+  const result = spawnSync(process.execPath, ["scripts/build-exe.mjs"], {
+    cwd: target,
+    stdio: "inherit",
+    windowsHide: true,
+  });
+  if (result.error) throw result.error;
+  process.exitCode = result.status ?? 1;
+}

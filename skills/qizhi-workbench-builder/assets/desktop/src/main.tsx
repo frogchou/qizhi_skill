@@ -753,6 +753,18 @@ function Workspace({ api }: { api: Workbench }) {
   const refresh = () => set((n) => n + 1);
   const { value, dataMessage, sync } = useQueue(api, offset, rev);
   const tasks = value?.items ?? [];
+  // Notify the Windows build probe only after React has mounted the demo queue.
+  const mounted = tasks.length > 0;
+  useEffect(() => {
+    if (
+      mounted &&
+      isTauri() &&
+      !api.transport.watch &&
+      document.querySelector("main")?.textContent?.trim()
+    ) {
+      void invoke("workbench_ready", { name: config.name });
+    }
+  }, [mounted, api]);
   const visible = tasks.filter((t) => filter === "全部" || phase(t) === filter);
   const focus = visible.find((t) => t.id === id) ?? visible[0];
   useEffect(() => {

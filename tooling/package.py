@@ -15,7 +15,7 @@ references/development.md references/platform.md references/workflow.md referenc
 """.split()
 ASSETS = """
 .gitignore package.json pnpm-lock.yaml tsconfig.json index.html WORKBENCH.md workbench.manifest.json
-playwright.config.ts e2e/flow.pw.ts src/main.tsx src/demo.ts src/sdk.ts src/style.css tests/sdk.test.ts
+playwright.config.ts e2e/flow.pw.ts scripts/build-exe.mjs src/main.tsx src/demo.ts src/sdk.ts src/style.css tests/sdk.test.ts
 src-tauri/Cargo.lock src-tauri/Cargo.toml src-tauri/build.rs src-tauri/src/main.rs
 src-tauri/tauri.conf.json src-tauri/icons/icon.ico
 """.split()
