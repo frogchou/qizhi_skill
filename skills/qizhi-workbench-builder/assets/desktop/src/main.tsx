@@ -36,7 +36,8 @@ import { demo } from "./demo";
 import config from "../workbench.manifest.json";
 import "./style.css";
 
-const dev = config.role === "development";
+import scenario from "./scenario.json";
+const board = config.layout === "board";
 document.title = config.name + " · 栖知";
 const channels: Record<string, string> = {
   feishu: "飞书",
@@ -241,11 +242,7 @@ function Create({
           <textarea
             required
             maxLength={4000}
-            placeholder={
-              dev
-                ? "输入需求、约束和预期交付物"
-                : "描述异常现象、影响范围和排查目标"
-            }
+            placeholder="说明要做的事、参考材料和希望得到的结果"
             value={goal}
             onChange={(e) => set(e.target.value)}
           />
@@ -339,7 +336,7 @@ function Knowledge({ api }: { api: Workbench }) {
         <div className="inline">
           <input
             type="search"
-            placeholder="搜索手册、流程和经验"
+            placeholder="搜索资料或办事流程"
             value={q}
             onChange={(e) => set(e.target.value)}
           />
@@ -450,9 +447,7 @@ function Reply({
                   minLength={f.minLength}
                   maxLength={f.maxLength}
                   placeholder={
-                    f.type === "array"
-                      ? "每行一项"
-                      : "填写补充说明或粘贴已脱敏的日志信息…"
+                    f.type === "array" ? "每行一项" : "填写补充说明…"
                   }
                 />
               )}
@@ -768,7 +763,7 @@ function Workspace({ api }: { api: Workbench }) {
   const visible = tasks.filter((t) => filter === "全部" || phase(t) === filter);
   const focus = visible.find((t) => t.id === id) ?? visible[0];
   useEffect(() => {
-    if (!dev && !id && focus) setInitialFocus(focus.id);
+    if (!board && !id && focus) setInitialFocus(focus.id);
   }, [focus?.id, id]);
   function setInitialFocus(next: string) {
     select((old) => old || next);
@@ -778,7 +773,7 @@ function Workspace({ api }: { api: Workbench }) {
     <Row
       key={task.id}
       task={task}
-      selected={dev ? id === task.id : task === focus}
+      selected={board ? id === task.id : task === focus}
       pick={() => select(task.id)}
     />
   );
@@ -809,7 +804,7 @@ function Workspace({ api }: { api: Workbench }) {
     <main>
       <header className="heading">
         <div>
-          <h1>{dev ? "研发交付看板" : "值班工单"}</h1>
+          <h1>{scenario.heading}</h1>
           <button className="sync" onClick={refresh}>
             <RefreshCw size={16} />
             {sync ? "工单列表已同步 · 最近更新于 " + date(sync) : "刷新工单"}
@@ -817,24 +812,24 @@ function Workspace({ api }: { api: Workbench }) {
         </div>
         <button className="primary new" onClick={() => create(true)}>
           <Plus size={21} />
-          {dev ? "发起需求" : "新建工单"}
+          新建工单
         </button>
       </header>
       {dataMessage ? (
         <ErrorText text={dataMessage} />
-      ) : dev ? (
+      ) : board ? (
         <>
           <div className="board">
             {phases.map((name, i) => (
               <div key={name}>
-                <h3>{["待确认与异常", "研发中", "已交付"][i]}</h3>
+                <h3>{phases[i]}</h3>
                 {tasks.filter((t) => phase(t) === name).map(row)}
               </div>
             ))}
           </div>
           {pages}
           {id && tasks.find((t) => t.id === id) && (
-            <Dialog title="需求详情" close={() => select("")}>
+            <Dialog title="工单详情" close={() => select("")}>
               {panel(tasks.find((t) => t.id === id)!)}
             </Dialog>
           )}
@@ -889,9 +884,9 @@ function App() {
   const [session, change] = useState(""),
     [open, toggle] = useState(false),
     a = useAction();
-  const api = useRef(new Workbench(demo(dev)));
+  const api = useRef(new Workbench(demo()));
   function switchSession(id: string) {
-    api.current = new Workbench(id ? native(id) : demo(dev));
+    api.current = new Workbench(id ? native(id) : demo());
     change(id);
     toggle(false);
   }
@@ -940,14 +935,17 @@ function App() {
                 );
               }}
             >
-              <p>请核对企业中台地址。令牌仅在本次会话使用，关闭应用后清除。</p>
+              <p>
+                支持 HTTP 和 HTTPS，可填写公网或内网地址。HTTP
+                会明文传输令牌和业务数据，请确认地址可信。令牌仅在本次会话使用。
+              </p>
               <label>
                 中台根地址
                 <input
                   type="url"
                   name="endpoint"
                   required
-                  placeholder="https://work.example.com"
+                  placeholder="http://work.example.com:3010"
                 />
               </label>
               <label>

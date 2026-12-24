@@ -14,8 +14,15 @@ import { spawnSync } from "node:child_process";
 const args = process.argv.slice(2);
 const sourceOnly = args.at(-1) === "--source-only";
 if (sourceOnly) args.pop();
-const [dir, role = "operations", title] = args;
-const defaults = { operations: "运维值班台", development: "研发交付台" };
+const [dir, role = "general", title] = args;
+const defaults = {
+  general: "个人工作台",
+  finance: "财务工作台",
+  clerk: "文员工作台",
+  // Preserve the layout of older CLI calls without injecting legacy sample data.
+  operations: "个人工作台",
+  development: "个人工作台",
+};
 if (
   !dir ||
   args.length > 3 ||
@@ -23,7 +30,7 @@ if (
   (title && (title.length > 50 || /[\x00-\x1f]/.test(title)))
 ) {
   console.error(
-    "node create.mjs <新目录> [operations|development] [工作台名称] [--source-only]",
+    "node create.mjs <新目录> [general|finance|clerk] [工作台名称] [--source-only]",
   );
   process.exit(2);
 }
@@ -69,7 +76,16 @@ function update(path, edit) {
   writeFileSync(file, JSON.stringify(doc, null, 2) + "\n");
 }
 const name = title || defaults[role];
-update("workbench.manifest.json", (m) => Object.assign(m, { role, name }));
+const layout = role === "clerk" || role === "development" ? "board" : "list";
+if (role === "finance" || role === "clerk") {
+  cpSync(
+    join(template, "../examples", role + ".json"),
+    join(target, "src/scenario.json"),
+  );
+}
+update("workbench.manifest.json", (m) =>
+  Object.assign(m, { role, name, layout }),
+);
 update("src-tauri/tauri.conf.json", (c) => {
   c.identifier = "com.qizhi.workbench.w" + randomUUID().replaceAll("-", "");
   c.app.windows[0].title = name;

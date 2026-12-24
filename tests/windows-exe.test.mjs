@@ -22,11 +22,11 @@ test(
     );
     mkdirSync(join(root, ".build"), { recursive: true });
     const output = mkdtempSync(join(root, ".build", "exe-test-"));
-    const name = "我的值班台";
+    const name = "财务工作台";
     const project = join(output, "独立 项目");
     const build = spawnSync(
       process.execPath,
-      [create, project, "operations", name],
+      [create, project, "finance", name],
       {
         cwd: root,
         stdio: "inherit",

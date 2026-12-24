@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import config from "../workbench.manifest.json" with { type: "json" };
+import scenario from "../src/scenario.json" with { type: "json" };
 test("独立运行的工作台流程", async ({ page }) => {
   const issues: string[] = [];
   page.on("pageerror", (e) => issues.push(e.message));
@@ -18,13 +19,18 @@ test("独立运行的工作台流程", async ({ page }) => {
     await expect(page.locator("vite-error-overlay")).toHaveCount(0);
     if (process.env.QIZHI_PREVIEW)
       await page.screenshot({ path: process.env.QIZHI_PREVIEW });
-    const dev = config.role === "development";
+    const board = config.layout === "board";
+    await expect(page.locator("h1")).toHaveText(scenario.heading);
+    if (board) await page.getByText(scenario.names[0], { exact: true }).click();
+    await expect(page.locator(".ask")).toContainText(scenario.prompt);
+    if (board)
+      await page.getByRole("button", { name: "关闭", exact: true }).click();
     const click = (name: string) =>
       page.getByRole("button", { name, exact: true }).click();
     await click("连接设置");
     await expect(page.getByText(/浏览器仅使用/)).toBeVisible();
     await click("关闭");
-    await click(dev ? "发起需求" : "新建工单");
+    await click("新建工单");
     await page.locator("dialog textarea").fill("测试工单，检查一次交付");
     await page.locator("dialog select").first().selectOption({ index: 1 });
     await page.locator("dialog input[type=file]").setInputFiles({
@@ -38,9 +44,9 @@ test("独立运行的工作台流程", async ({ page }) => {
     );
     await page.locator(".ask textarea").fill("模拟材料");
     await click("企业知识");
-    await page.getByRole("searchbox").fill("服务");
+    await page.getByRole("searchbox").fill(scenario.article);
     await click("检索");
-    await expect(page.getByText(/演示摘录/)).toBeVisible();
+    await expect(page.getByText(/演示摘录/)).toContainText(scenario.excerpt);
     await click("处理记录");
     await expect(page.locator(".ask textarea")).toHaveValue("模拟材料");
     await click("提交补充");
@@ -51,7 +57,7 @@ test("独立运行的工作台流程", async ({ page }) => {
     await click("验收成果");
     await click("确认通过");
     await expect(page.locator(".badge")).toHaveText("已验收");
-    if (dev) await click("关闭");
+    if (board) await click("关闭");
     else {
       await click("进行中");
       await click("停止工单");

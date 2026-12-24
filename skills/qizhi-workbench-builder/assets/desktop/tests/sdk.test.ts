@@ -7,7 +7,7 @@ describe("中台接口", () => {
     const api = new Workbench({ ...demo(), call });
     await expect(
       api.create({
-        goal: "查日志",
+        goal: "整理材料",
         authorizedDatasetIds: [],
         inputIds: ["in"],
         authorizedCapabilities: ["read"],
@@ -18,7 +18,7 @@ describe("中台接口", () => {
       "create",
       {
         body: {
-          goal: "查日志",
+          goal: "整理材料",
           acceptanceMode: "human_review",
           sourceSystem: "api",
           executionMode: "standard",

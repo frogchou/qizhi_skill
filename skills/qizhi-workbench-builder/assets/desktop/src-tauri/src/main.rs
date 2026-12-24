@@ -19,8 +19,7 @@ struct Session {
 type Store = Mutex<Option<Session>>;
 fn origin(input: &str) -> Result<String> {
     let url = Url::parse(input).map_err(|_| "中台地址无效")?;
-    let local = matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"));
-    if !(url.scheme() == "https" || local && url.scheme() == "http")
+    if !matches!(url.scheme(), "http" | "https")
         || url.host().is_none()
         || !url.username().is_empty()
         || url.password().is_some()
@@ -28,7 +27,7 @@ fn origin(input: &str) -> Result<String> {
         || url.query().is_some()
         || url.fragment().is_some()
     {
-        return Err("请使用 HTTPS 根地址或本地回环地址".into());
+        return Err("请填写 HTTP 或 HTTPS 中台根地址，不含账号、路径、查询参数和片段".into());
     }
     Ok(url.origin().ascii_serialization())
 }
@@ -375,10 +374,20 @@ mod tests {
     }
     #[test]
     fn addresses() {
-        assert!(origin("http://localhost:3000").is_ok());
-        assert!(origin("https://work.example").is_ok());
+        for url in [
+            "http://localhost:3000",
+            "http://example.com:3010",
+            "http://203.0.113.17:3010",
+            "http://[2001:db8::1]:3010",
+            "http://192.168.1.10:3010",
+            "https://work.example",
+        ] {
+            assert_eq!(origin(url).unwrap(), url);
+        }
         for u in [
-            "http://example.com",
+            "ftp://example.com",
+            "http://example.com?extra",
+            "http://example.com/#fragment",
             "https://user@example.com",
             "https://example.com/a",
         ] {

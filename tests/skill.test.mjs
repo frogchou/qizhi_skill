@@ -68,14 +68,63 @@ test("无权时中止且不输出响应正文", async () => {
   await assert.rejects(discover("https://example.com", "sample", denied), {
     message: "/v1/session HTTP 403",
   });
-  await assert.rejects(
-    discover("http://example.com", "sample", denied),
-    /HTTPS/,
-  );
+});
+test("公网、内网与本地 HTTP 均保持用户指定的协议和端口", async () => {
+  for (const origin of [
+    "http://example.com:3010",
+    "http://203.0.113.17",
+    "http://[2001:db8::1]:8080",
+    "http://192.168.1.10:3010",
+    "http://localhost:3000",
+    "https://work.example",
+  ]) {
+    const paths = [];
+    const catalog = await discover(
+      origin + "/",
+      "synthetic",
+      async (url, options) => {
+        assert.equal(new URL(url).origin, origin);
+        assert.equal(options.redirect, "error");
+        const path = new URL(url).pathname;
+        paths.push(path);
+        return Response.json(
+          path === "/v1/session"
+            ? { role: "user" }
+            : path === "/v1/tasks/capability-options"
+              ? []
+              : { items: [], nextPage: null },
+        );
+      },
+    );
+    assert.equal(catalog.role, "user");
+    assert.deepEqual(paths, [
+      "/v1/session",
+      "/v1/tasks/capability-options",
+      "/v1/knowledge/knowledge_datasets_list",
+    ]);
+  }
+});
+test("拒绝非 HTTP 协议和非根地址，不向错误目标发送凭据", async () => {
+  let calls = 0;
+  for (const url of [
+    "ftp://example.org",
+    "http://user@example.org",
+    "https://example.org/sub",
+    "http://example.org?query",
+    "http://example.org/#x",
+  ]) {
+    await assert.rejects(
+      discover(url, "synthetic", async () => {
+        calls++;
+      }),
+      /根地址/,
+    );
+  }
+  assert.equal(calls, 0);
 });
 test("按工作台名称生成有效 Windows 文件名", () => {
-  assert.equal(exeName("我的值班台"), "我的值班台.exe");
-  assert.equal(exeName("运维/主机:02"), "运维_主机_02.exe");
+  assert.equal(exeName("财务工作台"), "财务工作台.exe");
+  assert.equal(exeName("采购/部门:02"), "采购_部门_02.exe");
   assert.equal(exeName("CON"), "qizhi-workbench.exe");
 });
 
@@ -96,12 +145,15 @@ test("从 Cargo 回执定位本次编译的主程序，不猜测 target 目录",
 test("初始化独立项目，保留原项目和锁文件", () => {
   const root = mkdtempSync(join(tmpdir(), "qizhi-kit-"));
   const ids = new Set();
-  for (const role of ["development", "operations"]) {
+  const roles = ["general", "finance", "clerk", "development", "operations"];
+  for (const role of roles) {
     const path = join(root, role);
     const run = () =>
       spawnSync(
         process.execPath,
-        [create, path, role, "示例工作台", "--source-only"],
+        role === "general"
+          ? [create, path, "--source-only"]
+          : [create, path, role, "示例工作台", "--source-only"],
         {
           encoding: "utf8",
         },
@@ -109,7 +161,18 @@ test("初始化独立项目，保留原项目和锁文件", () => {
     const result = run();
     assert.equal(result.status, 0, result.stderr);
     const read = (name) => readFileSync(join(path, name), "utf8");
-    assert.equal(JSON.parse(read("workbench.manifest.json")).role, role);
+    const manifest = JSON.parse(read("workbench.manifest.json"));
+    assert.equal(manifest.role, role);
+    assert.equal(
+      manifest.layout,
+      ["clerk", "development"].includes(role) ? "board" : "list",
+    );
+    const data = read("src/scenario.json");
+    assert.doesNotMatch(data, /生产环境|值班|运维|告警/);
+    assert.equal(data.includes("报销"), role === "finance");
+    assert.equal(data.includes("会议"), role === "clerk");
+    assert.equal(existsSync(join(path, "examples")), false);
+    if (role === "general") assert.equal(manifest.name, "个人工作台");
     assert.equal(
       JSON.parse(read("package.json")).scripts.exe,
       "node scripts/build-exe.mjs",
@@ -136,5 +199,5 @@ test("初始化独立项目，保留原项目和锁文件", () => {
     assert.notEqual(run().status, 0);
     assert.equal(read("WORKBENCH.md"), "saved");
   }
-  assert.equal(ids.size, 2);
+  assert.equal(ids.size, roles.length);
 });

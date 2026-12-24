@@ -7,7 +7,7 @@
 **把下面这句话复制给你的 Agent（Codex、WorkBuddy、Claude Code 等），让它一键安装 Skill。**
 
 ```text
-请从 https://github.com/frogchou/qizhi_skill/releases/download/v0.1.1/qizhi-workbench-builder-0.1.1.zip 下载栖知工作台 Skill，按你支持的方式为当前用户安装完整的 qizhi-workbench-builder 文件夹，并检查 SKILL.md、scripts 和 assets 是否可用。
+请从 https://github.com/frogchou/qizhi_skill/releases/download/v0.1.2/qizhi-workbench-builder-0.1.2.zip 下载栖知工作台 Skill，按你支持的方式为当前用户安装完整的 qizhi-workbench-builder 文件夹，并检查 SKILL.md、scripts 和 assets 是否可用。
 ```
 
 如果助手只能通过界面导入技能，请按下方[手动安装说明](#手动安装-skill)上传 ZIP。安装 Skill 本身不会创建工作台。
@@ -17,21 +17,21 @@
 **安装后，再把下面这段话发给同一个 Agent。** 把岗位、工作习惯和想看到的内容换成你自己的即可。
 
 ```text
-请使用 qizhi-workbench-builder 为我制作一个名叫“我的值班台”的 Windows 工作台。
-我做运维，每天接班先看等我补日志的工单，其次是待验收的工单。
-左侧按这个顺序列出工单，右侧显示处理记录。查企业手册时保留我写到一半的补料草稿。
+请用 qizhi-workbench-builder 为我做一个名叫“财务工作台”的 Windows 工作台。
+我负责核对报销材料，想先看到还缺票据或出差事由的单子。
+点开一张单子后，我要查报销流程、补充说明，最后下载核对摘要。
 先用演示数据验证，不要提交真实工单。完成后请直接交付能双击运行的 EXE 和源码目录。
 ```
 
-完成后，打开助手返回的 `release/我的值班台.exe`。程序首次启动进入演示环境，无需中台账号。**构建端**需要 Windows、Node.js 24、pnpm 11.7、Rust、MSVC C++ 构建工具和 WebView2。**运行端**需要兼容的 Windows 和 WebView2，无需安装编程助手、Node.js、Rust 或启动开发服务器。
+完成后，打开助手返回的 `release/财务工作台.exe`。程序首次启动进入演示环境，无需中台账号。**构建端**需要 Windows、Node.js 24、pnpm 11.7、Rust、MSVC C++ 构建工具和 WebView2。**运行端**需要兼容的 Windows 和 WebView2，无需安装编程助手、Node.js、Rust 或启动开发服务器。
 
-运维接班时想先看到等着补日志的工单，研发负责人更关心哪些需求等着验收。用同一套中台，两个人可以有完全不同的首页、操作顺序和提醒方式。工作台生成后是独立项目，可以继续修改，也可以在关闭编程助手后单独运行。
+默认从通用工作台开始，按你的工作内容设计。财务和文员是两个可选示例，只有选择对应岗位时才会把那一套演示资料复制到新项目。你也可以描述其他岗位，无需沿用示例的页面布局。
 
-[下载 Skill v0.1.1 预览版](https://github.com/frogchou/qizhi_skill/releases/download/v0.1.1/qizhi-workbench-builder-0.1.1.zip) · [版本说明与校验文件](https://github.com/frogchou/qizhi_skill/releases/tag/v0.1.1) · [直接运行示例](#直接运行示例) · [连接企业中台](#连接企业中台)
+[下载 Skill v0.1.2 预览版](https://github.com/frogchou/qizhi_skill/releases/download/v0.1.2/qizhi-workbench-builder-0.1.2.zip) · [版本说明与校验文件](https://github.com/frogchou/qizhi_skill/releases/tag/v0.1.2) · [直接运行示例](#直接运行示例) · [连接企业中台](#连接企业中台)
 
-| 运维值班台 · 按工单处理 | 研发交付台 · 按阶段查看 |
+| 财务 · 核对报销材料 | 文员 · 整理日常事务 |
 | --- | --- |
-| [![运维值班台的工单列表、时间线和补料表单](docs/images/operations.png)](docs/images/operations.png) | [![研发交付台的待确认、研发中和已交付三列看板](docs/images/development.png)](docs/images/development.png) |
+| [![财务工作台核对差旅报销单和补充出差事由](docs/images/finance.png)](docs/images/finance.png) | [![文员工作台的通知、纪要和归档事项](docs/images/clerk.png)](docs/images/clerk.png) |
 
 两张截图均使用演示数据。可以先试用，无需中台账号。
 
@@ -50,28 +50,28 @@
 
 ## 换一个岗位试试
 
-如果你负责研发交付，可以这样描述。
+如果你是办公室文员，可以这样描述。
 
 ```text
-使用 qizhi-workbench-builder 建一个研发交付看板。把待我确认、研发中、已交付分成三列。
-点开需求时，我想先看到设计约束和这一轮交付文件，再决定是否验收。
-没有接入代码仓库时不要展示提交或构建状态。请构建并验证 Windows EXE，给我程序和源码路径。
+请用 qizhi-workbench-builder 做一个文员工作台，按待我处理、进行中和已完成整理日常事务。
+我经常要写会议通知和整理纪要。通知缺少会议地点时提醒我补充，生成草稿后等我确认，不自动发送。
+请构建并验证 Windows EXE，给我程序和源码路径。
 ```
 
 建议说明**什么事情触发工作、你先做哪个判断、需要查哪些材料、哪些操作必须本人确认、最后交付什么**。助手应当把这些要求和缺少的资源记录在生成项目的 `WORKBENCH.md` 中。
 
 ## 试用并继续修改
 
-双击工作台 EXE 后，在运维示例里可以这样走完一张工单。
+双击工作台 EXE 后，在财务示例里可以这样走完一张工单。
 
-1. 确认右上角显示「演示环境」，打开「生产环境接口延迟排查」。
-2. 在「处理记录」中写几句模拟日志，切到「企业知识」搜索「服务」，再返回查看草稿。
+1. 确认右上角显示「演示环境」，打开「核对差旅报销单」。
+2. 在「处理记录」中填写「参加项目交流会」，切到「企业知识」搜索「差旅报销」，再返回查看草稿。
 3. 点击「提交补充」，等待出现「查看并验收成果」。
 4. 打开交付结果，下载「交付摘要.txt」，再点击「验收成果」→「确认通过」。工单应显示「已验收」。
 
 演示模式使用合成数据，重启会重置，不会上传选择的附件。接下来可用这句话继续修改。
 
-> 请在现有项目里修改。把待验收工单排在待补料后面，保留我改过的颜色和快捷操作，并补上排序测试。不要重新生成整个项目。
+> 请在现有项目里修改。把缺少材料的单子排在待验收的单子前面，保留我改过的颜色和快捷操作，并补上排序测试。不要重新生成整个项目。
 
 ## 直接运行示例
 
@@ -80,10 +80,10 @@
 ```powershell
 git clone https://github.com/frogchou/qizhi_skill.git
 Set-Location qizhi_skill
-node ./skills/qizhi-workbench-builder/scripts/create.mjs ../my-workbench operations "我的值班台"
+node ./skills/qizhi-workbench-builder/scripts/create.mjs ../my-workbench finance "财务工作台"
 ```
 
-生成命令的三个参数依次为新项目目录、岗位起点和工作台名称。上述命令生成 `../my-workbench/release/我的值班台.exe`。想用研发看板时，把 `operations` 换成 `development`，并使用新的目录名。生成器拒绝覆盖已有项目。
+生成命令的三个参数依次为新项目目录、岗位起点和工作台名称。上述命令生成 `../my-workbench/release/财务工作台.exe`。其他岗位可换用 `general`（默认通用模板）或 `clerk`（文员示例），并使用新的目录名和工作台名称。生成项目中的 `src/scenario.json` 保存合成数据，`workbench.manifest.json` 的 `layout` 独立控制列表或看板。生成器拒绝覆盖已有项目。
 
 构建会在只放有 EXE 的目录启动一次自检。演示数据和界面加载成功后窗口自动退出，脚本输出文件的绝对路径。正常双击不会触发自检退出。若无法编译或验证，请检查缺失依赖及日志，修复后进入刚才的项目目录重新运行构建，**不要重复初始化**。
 
@@ -96,7 +96,9 @@ node scripts/build-exe.mjs
 
 ## 连接企业中台
 
-**浏览器预览只支持演示。** 在 Tauri 桌面窗口中打开右上角齿轮，输入企业批准的中台 HTTPS 根地址和本人普通用户令牌，点击「连接中台」。本地测试允许 HTTP 回环地址。请使用支持桌面接口的服务，单独的自动工单网关无法提供完整交互。
+**浏览器预览只支持演示。** 在 Tauri 桌面窗口中打开右上角齿轮，输入中台根地址和本人普通用户令牌，点击「连接中台」。支持 **HTTP 和 HTTPS，公网和内网均可**。可以填写域名、IPv4 或带方括号的 IPv6 地址和端口，例如 `http://work.example.com:3010`。请勿在地址后附加 `/v1`、账号或令牌。请使用支持桌面接口的服务，单独的自动工单网关无法提供完整交互。
+
+**HTTP 会明文传输令牌、资料和工单内容。** 公网连接建议使用 [HTTPS](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Transport_Layer_Security)，客户端会保留你填写的协议。通过 `QIZHI_URL` 查询能力也适用相同的地址规则。
 
 右上角显示「企业环境」后，先核对本人可见的工单和授权知识库。**此时提交工单、补料、停止和验收都会真实生效。** 令牌只保留在当前会话，关闭后再次启动会回到演示环境。不要把令牌粘贴到对话、源码或 Git 仓库中。
 
@@ -104,12 +106,14 @@ node scripts/build-exe.mjs
 | --- | --- |
 | 查看待办与进度 | 打开工单查看时间线。列表按页刷新，单张工单使用 SSE 事件和定时同步。飞书、邮件工单能否看到取决于账号绑定和中台权限。 |
 | 查询企业资料 | 在「企业知识」选择授权库并搜索。当前面板显示首批片段和来源。 |
-| 发起新任务 | 在「新建工单」或「发起需求」中填写目标，选择一项只读能力、至多一个知识库和可选附件。采用标准执行和人工验收。 |
+| 发起新任务 | 在「新建工单」中填写目标，选择一项只读能力、至多一个知识库和可选附件。采用标准执行和人工验收。 |
 | 取回结果 | 在「交付成果」核对本轮内容和提醒，下载文件后决定是否验收。涉及群投递或必须预览材料的操作请返回原入口办理。 |
 
 当前单个附件上限为 8 MiB，下载文件上限为 64 MiB。提交超时请先刷新列表核对是否受理，避免重复下单。
 
 ## 中台更新后怎么办
+
+**已部署的旧工作台**需要把新版 [Rust 连接校验](skills/qizhi-workbench-builder/assets/desktop/src-tauri/src/main.rs) 中的 `origin` 函数和连接提示合入原项目，再运行 `node scripts/build-exe.mjs`。升级 Skill 不会改动已有 EXE。
 
 新建工单时会重新读取就绪能力和授权知识库。企业增加资源通常无需重装 Skill。若要调整页面，直接让助手修改已有项目。接口不兼容时，先比较新版 SDK 与项目中的实现，再迁移和测试。安装新 Skill 不会自动覆盖已生成的工作台。
 

@@ -13,13 +13,12 @@ export async function discover(origin, token, request = fetch) {
     url.pathname !== "/" ||
     url.search ||
     url.hash ||
-    !(
-      url.protocol === "https:" ||
-      (url.protocol === "http:" &&
-        ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname))
-    )
+    !url.hostname ||
+    !["http:", "https:"].includes(url.protocol)
   )
-    throw Error("仅接受 HTTPS 服务根地址或本地回环地址");
+    throw Error(
+      "请填写 HTTP 或 HTTPS 中台根地址，不含账号、路径、查询参数和片段",
+    );
   async function read(path, body) {
     let res;
     try {

@@ -1,22 +1,9 @@
 import type { Task, Detail, Transport } from "./sdk";
-export function demo(development = false): Transport {
+import scenario from "./scenario.json";
+export function demo(): Transport {
   const stamp = (minutes = 0) =>
     new Date(Date.now() - minutes * 60000).toISOString();
-  const names = development
-    ? [
-        "账户服务接口契约评审",
-        "订单查询性能优化",
-        "搜索模块回归测试",
-        "移动端登录改造",
-        "支付回调兼容性检查",
-      ]
-    : [
-        "生产环境接口延迟排查",
-        "数据库连接数持续升高告警",
-        "登录服务偶发 502 处理",
-        "核心服务节点重启异常",
-        "定时任务执行延迟",
-      ];
+  const { names, initial } = scenario;
   const states = [
     "awaiting_user_input",
     "running",
@@ -24,9 +11,7 @@ export function demo(development = false): Transport {
     "failed",
     "awaiting_review",
   ];
-  const initial = development
-    ? "请核对账户服务新增字段对旧版客户端的影响，列出需要补充的测试用例。"
-    : "近 30 分钟，生产环境用户侧反馈多个接口响应明显变慢（p95 由 320ms 升至 1.8s），请协助排查可能原因并给出处理建议。";
+
   const tasks: Task[] = [],
     details = new Map<string, Detail>();
   let sequence = 134;
@@ -55,9 +40,11 @@ export function demo(development = false): Transport {
         },
         {
           id: 2,
-          message: development
-            ? "处理中 · 正在核对设计约束和接口变更"
-            : "处理中 · 初步定位影响范围",
+          message:
+            "处理中 · " +
+            (state === "awaiting_user_input"
+              ? scenario.progress
+              : "正在整理资料"),
           occurredAt: stamp(minutes + 5),
         },
       ],
@@ -79,12 +66,12 @@ export function demo(development = false): Transport {
       {
         id: "q1",
         requestedAt: tasks.find((t) => t.id === d.task.id)?.updatedAt,
-        title: development
-          ? "待补充 · 请提供接口变更范围"
-          : "待补充 · 请提供相关日志",
-        prompt: development
-          ? "请填写新字段名称、数据类型和目标客户端版本。"
-          : "请提供延迟时段的接口服务日志，包含错误级别、耗时和请求标识。提交前请移除敏感信息。",
+        title:
+          "待补充 · " +
+          (d.task.id.startsWith("QZ-DEMO-") ? "请补充说明" : scenario.question),
+        prompt: d.task.id.startsWith("QZ-DEMO-")
+          ? "请补充本次工作的要求或参考材料。"
+          : scenario.prompt,
         state: "pending",
         responseSchema: {
           properties: { answer: { type: "string" } },
@@ -93,16 +80,20 @@ export function demo(development = false): Transport {
       },
     ];
   }
-  function deliver(d: Detail) {
+  function deliver(d: Detail, reply = "") {
+    const sampleIndex = names.indexOf(d.task.goal.split("\n")[0]);
+    const output =
+      (scenario.outputs as Record<string, string>)[String(sampleIndex)] ??
+      (sampleIndex === 0 ? scenario.summary : "材料已整理，供本人核对。");
     d.currentReviewId = "r1";
     d.acceptanceRounds = [{ id: "r1", round: 1 }];
     d.delivery = {
       answers: [
         {
-          title: development ? "变更影响分析（演示）" : "排查摘要（演示）",
-          body: development
-            ? "建议为新增字段保留缺省值，补充旧客户端与空字段回归用例。"
-            : "建议对照请求时间线核实上游响应与连接池等待时间。此结果仅用于演示，未连接实际生产系统。",
+          title: "交付摘要（演示）",
+          body: [d.task.goal.split("\n")[0], reply, output]
+            .filter(Boolean)
+            .join("\n"),
         },
       ],
       artifactIds: ["a1"],
@@ -156,7 +147,7 @@ export function demo(development = false): Transport {
           return [
             {
               capability: "sample.analyze",
-              displayName: development ? "变更分析" : "异常分析",
+              displayName: scenario.capability,
               agentId: "sample",
               version: "1.0",
               effect: "read",
@@ -168,7 +159,7 @@ export function demo(development = false): Transport {
             items: [
               {
                 id: "manual",
-                name: development ? "研发规范库" : "运维处置手册",
+                name: scenario.library,
               },
             ],
             nextPage: null,
@@ -180,12 +171,8 @@ export function demo(development = false): Transport {
               {
                 documentId: "sample-1",
                 chunkId: "01",
-                title: development ? "接口兼容性指南" : "服务异常排查指南",
-                text:
-                  "演示摘录 · " +
-                  (development
-                    ? "新增字段应考虑历史版本兼容与回滚方案。"
-                    : "记录异常时段、服务版本和请求 ID，对比应用耗时与数据库等待时间。"),
+                title: scenario.article,
+                text: "演示摘录 · " + scenario.excerpt,
               },
             ],
             nextPage: null,
@@ -217,7 +204,9 @@ export function demo(development = false): Transport {
           change(d, "running", "已收到补充材料 · 正在核验");
           setTimeout(() => {
             if (d.task.state === "running") {
-              deliver(d);
+              const response = a.body?.response as
+                { answer?: string } | undefined;
+              deliver(d, response?.answer);
               change(d, "awaiting_review", "已生成成果 · 请核对交付内容");
             }
           }, 950);

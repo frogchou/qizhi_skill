@@ -6,7 +6,7 @@
 - 用户一天中首先需要判断什么？哪些动作要本人确认？
 - 用一条合成案例记录从触发、材料、判断、异常到交付的完整过程。
 - 为各模块记录中台来源、口径、刷新条件、缺失资源与降级行为。
-- 初始示例以普通账号为基线。运维按待办分流，研发按交付阶段看板查看。工单状态不能代表监控或代码部署状态。
+- 按实际工作选择布局，清单中的 layout 控制列表或看板，src/scenario.json 保存标题和合成材料。修改岗位时同步调整任务、补料、知识来源与成果示例。演示内容不代表企业真实制度。
 - 编辑 src/main.tsx 与 src/style.css 定制布局，src/sdk.ts 维护协议，src/demo.ts 维护合成数据。勿将真实数据或令牌放在源码、文档和测试中。
 
 构建需要 Node.js 24、pnpm 11.7、Rust、Windows C++ 构建工具和 WebView2。每次启动默认演示，在设置中手动连接企业中台，令牌不落盘。开发时可用 `pnpm dev` 预览，使用 `pnpm test`、`pnpm build`、`pnpm e2e` 和 `cargo test --manifest-path src-tauri/Cargo.toml` 回归。端到端测试需安装 Playwright Chromium。

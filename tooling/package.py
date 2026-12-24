@@ -11,10 +11,11 @@ VERSION = json.loads((TEMPLATE / "package.json").read_text(encoding="utf8"))["ve
 FILES = """
 SKILL.md agents/openai.yaml
 scripts/discover.mjs scripts/create.mjs scripts/inspect.mjs
+assets/examples/finance.json assets/examples/clerk.json
 references/development.md references/platform.md references/workflow.md references/verification.md
 """.split()
 ASSETS = """
-.gitignore package.json pnpm-lock.yaml tsconfig.json index.html WORKBENCH.md workbench.manifest.json
+.gitignore package.json pnpm-lock.yaml tsconfig.json index.html WORKBENCH.md workbench.manifest.json src/scenario.json
 playwright.config.ts e2e/flow.pw.ts scripts/build-exe.mjs src/main.tsx src/demo.ts src/sdk.ts src/style.css tests/sdk.test.ts
 src-tauri/Cargo.lock src-tauri/Cargo.toml src-tauri/build.rs src-tauri/src/main.rs
 src-tauri/tauri.conf.json src-tauri/icons/icon.ico
